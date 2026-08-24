@@ -1,0 +1,9 @@
+process.env.NODE_ENV = 'test';
+process.env.PORT = process.env.PORT ?? '4001';
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL ?? 'postgresql://postgres:postgres@localhost:5432/revancha_test?schema=public';
+process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'secreto_de_test_con_mas_de_32_caracteres_ok';
+process.env.JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN ?? '1h';
+process.env.BCRYPT_SALT_ROUNDS = process.env.BCRYPT_SALT_ROUNDS ?? '4';
+process.env.CORS_ORIGINS = process.env.CORS_ORIGINS ?? 'http://localhost:3000';
+process.env.BOT_API_KEY = process.env.BOT_API_KEY ?? 'api_key_de_test';

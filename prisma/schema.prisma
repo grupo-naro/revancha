@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  ADMIN
+  OPERADOR
+  CAJERO
+}
+
+enum Sector {
+  FUTBOL
+  PAINTBALL_HIDROGEL
+  ZONA_GAMER
+  QUINCHO_PILETA
+}
+
+enum EstadoEvento {
+  LEAD
+  COTIZADO
+  RESERVA_CONFIRMADA
+  EN_CURSO
+  FINALIZADO
+  CANCELADO
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TRANSFERENCIA
+  DEBITO
+  CREDITO
+}
+
+enum OrigenEvento {
+  PANEL
+  BOT
+}
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  nombre       String       @db.VarChar(120)
+  email        String       @unique @db.VarChar(180)
+  passwordHash String
+  rol          RolUsuario   @default(OPERADOR)
+  activo       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  ventas       VentaBuffet[]
+  cierres      CierreCaja[]
+
+  @@index([rol])
+  @@map("users")
+}
+
+model Cliente {
+  id        String   @id @default(uuid()) @db.Uuid
+  nombre    String   @db.VarChar(120)
+  telefono  String   @unique @db.VarChar(30)
+  email     String?  @db.VarChar(180)
+  createdAt DateTime @default(now())
+
+  eventos   Evento[]
+
+  @@map("clientes")
+}
+
+model Evento {
+  id           String        @id @default(uuid()) @db.Uuid
+  clienteId    String        @db.Uuid
+  sector       Sector
+  fechaInicio  DateTime
+  fechaFin     DateTime
+  cantPersonas Int
+  montoTotal   Decimal       @default(0) @db.Decimal(10, 2)
+  montoSenia   Decimal       @default(0) @db.Decimal(10, 2)
+  estado       EstadoEvento  @default(LEAD)
+  origen       OrigenEvento  @default(PANEL)
+  notas        String?       @db.Text
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  cliente      Cliente       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  alquiler     AlquilerPista?
+
+  @@index([sector, fechaInicio, fechaFin])
+  @@index([estado])
+  @@index([clienteId])
+  @@map("eventos")
+}
+
+model AlquilerPista {
+  id                  String         @id @default(uuid()) @db.Uuid
+  eventoId            String         @unique @db.Uuid
+  marcadorasAsignadas String[]
+  municionInicial     Int
+  createdAt           DateTime       @default(now())
+
+  evento              Evento         @relation(fields: [eventoId], references: [id], onDelete: Restrict)
+  recargas            RecargaPista[]
+
+  @@map("alquileres_pista")
+}
+
+model RecargaPista {
+  id           String        @id @default(uuid()) @db.Uuid
+  alquilerId   String        @db.Uuid
+  cantMunicion Int
+  precioTotal  Decimal       @db.Decimal(10, 2)
+  createdAt    DateTime      @default(now())
+
+  alquiler     AlquilerPista @relation(fields: [alquilerId], references: [id], onDelete: Restrict)
+
+  @@index([alquilerId])
+  @@map("recargas_pista")
+}
+
+model ProductoBuffet {
+  id          String               @id @default(uuid()) @db.Uuid
+  nombre      String               @db.VarChar(120)
+  categoria   String               @db.VarChar(60)
+  precio      Decimal              @db.Decimal(10, 2)
+  stockActual Int                  @default(0)
+  stockMinimo Int                  @default(0)
+  activo      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+
+  detalles    DetalleVentaBuffet[]
+
+  @@index([activo])
+  @@index([categoria])
+  @@map("productos_buffet")
+}
+
+model VentaBuffet {
+  id         String               @id @default(uuid()) @db.Uuid
+  usuarioId  String               @db.Uuid
+  metodoPago MetodoPago
+  montoTotal Decimal              @db.Decimal(10, 2)
+  createdAt  DateTime             @default(now())
+
+  usuario    User                 @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  detalles   DetalleVentaBuffet[]
+
+  @@index([usuarioId, createdAt])
+  @@index([createdAt])
+  @@map("ventas_buffet")
+}
+
+model DetalleVentaBuffet {
+  id             String         @id @default(uuid()) @db.Uuid
+  ventaId        String         @db.Uuid
+  productoId     String         @db.Uuid
+  cantidad       Int
+  precioUnitario Decimal        @db.Decimal(10, 2)
+
+  venta          VentaBuffet    @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  producto       ProductoBuffet @relation(fields: [productoId], references: [id], onDelete: Restrict)
+
+  @@index([ventaId])
+  @@index([productoId])
+  @@map("detalles_venta_buffet")
+}
+
+model CierreCaja {
+  id            String   @id @default(uuid()) @db.Uuid
+  usuarioId     String   @db.Uuid
+  desde         DateTime
+  hasta         DateTime
+  totalEfectivo Decimal  @db.Decimal(10, 2)
+  totalDigital  Decimal  @db.Decimal(10, 2)
+  diferencia    Decimal  @db.Decimal(10, 2)
+  observaciones String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  usuario       User     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, createdAt])
+  @@map("cierres_caja")
+}

@@ -63,7 +63,7 @@ src/
 ├── middlewares/    authenticate, authorize (RBAC), botOrJwt, validate, errorHandler, notFound
 ├── routes/         index.ts + auth, events, rentals, pos
 ├── services/       auth, evento, rental, pos, caja
-├── utils/          AppError, jwt, hash, asyncHandler, decimal, response
+├── utils/          AppError, jwt, hash, asyncHandler, money, response
 ├── app.ts          setup de Express, exporta la app
 └── server.ts       bootstrap (listen, shutdown)
 ```

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as posController from '../controllers/pos.controller';
-import { ventaSchema } from '../dtos/pos.dto';
+import { cierreCajaSchema, ventaSchema } from '../dtos/pos.dto';
 import { authenticate } from '../middlewares/authenticate';
 import { authorize } from '../middlewares/authorize';
 import { validate } from '../middlewares/validate';
@@ -20,4 +20,10 @@ posRouter.post(
   authorize('ADMIN', 'OPERADOR', 'CAJERO'),
   validate({ body: ventaSchema }),
   posController.registrarVenta,
+);
+posRouter.post(
+  '/cash-close',
+  authorize('ADMIN', 'CAJERO'),
+  validate({ body: cierreCajaSchema }),
+  posController.cerrarCaja,
 );

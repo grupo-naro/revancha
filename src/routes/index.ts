@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { ok } from '../utils/response';
 import { authRouter } from './auth.routes';
+import { eventoRouter } from './evento.routes';
 
 export const apiRouter: Router = Router();
 
@@ -9,3 +10,4 @@ apiRouter.get('/health', (_req, res) => {
 });
 
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/events', eventoRouter);

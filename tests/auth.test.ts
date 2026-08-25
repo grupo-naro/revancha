@@ -1,7 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { app } from '../src/app';
+import { env } from '../src/config/env';
 import { prisma } from '../src/config/prisma';
+import { hashPassword } from '../src/utils/hash';
 import { resetDb } from './helpers/db';
 import { PASSWORD_DE_PRUEBA, authHeader, crearUsuario } from './helpers/auth';
 
@@ -27,8 +30,17 @@ describe('POST /api/v1/auth/login', () => {
     expect(res.body.data.user).not.toHaveProperty('passwordHash');
   });
 
-  it('devuelve el mismo 401 para email inexistente y password incorrecta', async () => {
+  it('devuelve el mismo 401 para email inexistente, usuario inactivo y password incorrecta', async () => {
     const user = await crearUsuario('OPERADOR', { email: 'operador@larevancha.com' });
+    const usuarioInactivo = await prisma.user.create({
+      data: {
+        nombre: 'Usuario Inactivo',
+        email: 'inactivo@larevancha.com',
+        passwordHash: await hashPassword(PASSWORD_DE_PRUEBA),
+        rol: 'OPERADOR',
+        activo: false,
+      },
+    });
 
     const passwordMala = await request(app)
       .post('/api/v1/auth/login')
@@ -36,10 +48,15 @@ describe('POST /api/v1/auth/login', () => {
     const emailInexistente = await request(app)
       .post('/api/v1/auth/login')
       .send({ email: 'nadie@larevancha.com', password: PASSWORD_DE_PRUEBA });
+    const cuentaInactiva = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: usuarioInactivo.email, password: PASSWORD_DE_PRUEBA });
 
     expect(passwordMala.status).toBe(401);
     expect(emailInexistente.status).toBe(401);
+    expect(cuentaInactiva.status).toBe(401);
     expect(passwordMala.body.error).toBe(emailInexistente.body.error);
+    expect(passwordMala.body.error).toBe(cuentaInactiva.body.error);
   });
 
   it('rechaza un body invalido con 422 y detalle por campo', async () => {
@@ -72,5 +89,17 @@ describe('GET /api/v1/auth/me', () => {
 
     expect(sinToken.status).toBe(401);
     expect(tokenRoto.status).toBe(401);
+  });
+
+  it('rechaza un token firmado con nuestro secreto pero con un rol invalido', async () => {
+    const tokenConRolInvalido = jwt.sign({ sub: 'cualquier-id', rol: 'SUPERADMIN' }, env.JWT_SECRET, {
+      expiresIn: env.JWT_EXPIRES_IN,
+    } as jwt.SignOptions);
+
+    const res = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${tokenConRolInvalido}`);
+
+    expect(res.status).toBe(401);
   });
 });

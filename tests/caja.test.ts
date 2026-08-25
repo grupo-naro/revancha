@@ -76,6 +76,27 @@ describe('POST /api/v1/pos/cash-close', () => {
     expect(segundo.body.data.diferencia).toBe('0.00');
   });
 
+  it('un cierre inmediatamente despues de otro no vuelve a contar las mismas ventas', async () => {
+    const cajero = await crearUsuario('CAJERO');
+    await registrarVenta(cajero.id, 'EFECTIVO', '2000.00');
+
+    const primero = await request(app)
+      .post('/api/v1/pos/cash-close')
+      .set(...authHeader(cajero))
+      .send({ totalEfectivoContado: '2000.00' });
+
+    expect(primero.status).toBe(201);
+
+    const segundo = await request(app)
+      .post('/api/v1/pos/cash-close')
+      .set(...authHeader(cajero))
+      .send({ totalEfectivoContado: '0.00' });
+
+    expect(segundo.status).toBe(201);
+    expect(segundo.body.data.totalEfectivoEsperado).toBe('0.00');
+    expect(segundo.body.data.desde).toBe(primero.body.data.hasta);
+  });
+
   it('rechaza al OPERADOR con 403', async () => {
     const operador = await crearUsuario('OPERADOR');
 

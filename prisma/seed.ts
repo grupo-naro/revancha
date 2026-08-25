@@ -37,10 +37,10 @@ const main = async (): Promise<void> => {
   ];
 
   for (const producto of productos) {
-    const existente = await prisma.productoBuffet.findFirst({ where: { nombre: producto.nombre } });
-    if (existente) continue;
-    await prisma.productoBuffet.create({
-      data: { ...producto, precio: new Prisma.Decimal(producto.precio) },
+    await prisma.productoBuffet.upsert({
+      where: { nombre: producto.nombre },
+      update: {},
+      create: { ...producto, precio: new Prisma.Decimal(producto.precio) },
     });
   }
 

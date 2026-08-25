@@ -5,7 +5,7 @@ import morgan from 'morgan';
 import { env } from './config/env';
 import { errorHandler } from './middlewares/errorHandler';
 import { notFound } from './middlewares/notFound';
-import { ok } from './utils/response';
+import { apiRouter } from './routes';
 
 export const app: Express = express();
 
@@ -30,9 +30,7 @@ if (env.NODE_ENV !== 'test') {
   app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }
 
-app.get('/api/v1/health', (_req, res) => {
-  ok(res, { status: 'ok' });
-});
+app.use('/api/v1', apiRouter);
 
 app.use(notFound);
 app.use(errorHandler);

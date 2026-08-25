@@ -49,8 +49,11 @@ export const registrarVenta = async (
   usuarioId: string,
   input: VentaInput,
 ): Promise<VentaPublica> => {
-  // Un mismo producto repetido en dos items se consolida: si no, el segundo
-  // updateMany podria pasar el chequeo con stock que el primero ya reservo.
+  // Un mismo producto repetido en dos items se consolida: si no, cada linea
+  // generaria su propio DetalleVentaBuffet (perdiendo la forma "una linea por
+  // producto") y, si el loop de decrementos alguna vez dejara de ser
+  // secuencial (p. ej. un refactor a Promise.all), dos updateMany en paralelo
+  // podrian pasar cada uno su propio chequeo contra el mismo stock leido.
   const consolidados = new Map<string, number>();
   for (const item of input.items) {
     consolidados.set(item.productoId, (consolidados.get(item.productoId) ?? 0) + item.cantidad);
@@ -77,7 +80,12 @@ export const registrarVenta = async (
     const detalles: Prisma.DetalleVentaBuffetCreateManyVentaInput[] = [];
 
     for (const producto of productos) {
-      const cantidad = consolidados.get(producto.id) as number;
+      const cantidad = consolidados.get(producto.id);
+      if (cantidad === undefined) {
+        // Inalcanzable: `productos` viene de buscar exactamente las keys de
+        // `consolidados`, pero se chequea en runtime en vez de castear el tipo.
+        throw AppError.notFound('Alguno de los productos no existe', 'PRODUCTO_NOT_FOUND');
+      }
 
       // Escritura condicional: si otro cajero se adelanto, count === 0 y
       // la transaccion entera se revierte. El chequeo lo hace la base, no un if.

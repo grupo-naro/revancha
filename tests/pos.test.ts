@@ -126,4 +126,57 @@ describe('POST /api/v1/pos/sales', () => {
 
     expect(res.status).toBe(422);
   });
+
+  it('consolida un mismo producto repetido en dos items: 3 + 3 contra stock 5 no debe alcanzar', async () => {
+    // Cada linea por separado (3 contra stock 5) pasaria el chequeo `gte`
+    // individualmente. Sin consolidacion previa, dos updateMany separados
+    // podrian pasar los dos y vender 6 unidades de un stock de 5.
+    const producto = await crearProducto('Alfajor', '1500.00', 5);
+    const cajero = await crearUsuario('CAJERO');
+
+    const res = await request(app)
+      .post('/api/v1/pos/sales')
+      .set(...authHeader(cajero))
+      .send({
+        metodoPago: 'EFECTIVO',
+        items: [
+          { productoId: producto.id, cantidad: 3 },
+          { productoId: producto.id, cantidad: 3 },
+        ],
+      });
+
+    expect(res.status).toBe(409);
+    const actualizado = await prisma.productoBuffet.findUniqueOrThrow({ where: { id: producto.id } });
+    expect(actualizado.stockActual).toBe(5);
+    expect(await prisma.ventaBuffet.count()).toBe(0);
+    expect(await prisma.detalleVentaBuffet.count()).toBe(0);
+  });
+
+  it('consolida un mismo producto repetido en dos items: 2 + 3 contra stock 5 se registra como una linea', async () => {
+    const producto = await crearProducto('Alfajor', '1500.00', 5);
+    const cajero = await crearUsuario('CAJERO');
+
+    const res = await request(app)
+      .post('/api/v1/pos/sales')
+      .set(...authHeader(cajero))
+      .send({
+        metodoPago: 'EFECTIVO',
+        items: [
+          { productoId: producto.id, cantidad: 2 },
+          { productoId: producto.id, cantidad: 3 },
+        ],
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.montoTotal).toBe('7500.00');
+    expect(res.body.data.detalles).toHaveLength(1);
+    expect(res.body.data.detalles[0].cantidad).toBe(5);
+
+    const actualizado = await prisma.productoBuffet.findUniqueOrThrow({ where: { id: producto.id } });
+    expect(actualizado.stockActual).toBe(0);
+
+    const detalles = await prisma.detalleVentaBuffet.findMany({ where: { productoId: producto.id } });
+    expect(detalles).toHaveLength(1);
+    expect(detalles[0]?.cantidad).toBe(5);
+  });
 });

@@ -48,6 +48,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       } satisfies CuerpoError);
       return;
     }
+    if (err.code === 'P2034') {
+      res.status(409).json({
+        success: false,
+        error: 'La operacion choco con otra operacion concurrente, reintentala',
+      } satisfies CuerpoError);
+      return;
+    }
   }
 
   console.error('[error-no-controlado]', err);

@@ -2,9 +2,7 @@ import { z } from 'zod';
 import { montoSchema } from './common.dto';
 
 export const asignarSchema = z.object({
-  eventoId: z
-    .string()
-    .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'eventoId debe ser un UUID valido'),
+  eventoId: z.uuid('eventoId debe ser un UUID valido'),
   marcadorasAsignadas: z
     .array(z.string().min(1).max(40))
     .min(1, 'Hay que asignar al menos una marcadora'),

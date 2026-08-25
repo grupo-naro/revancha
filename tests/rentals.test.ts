@@ -78,7 +78,7 @@ describe('POST /api/v1/rentals/assign', () => {
       .post('/api/v1/rentals/assign')
       .set(...authHeader(operador))
       .send({
-        eventoId: '99999999-9999-9999-9999-999999999999',
+        eventoId: '99999999-9999-4999-8999-999999999999',
         marcadorasAsignadas: ['M-01'],
         municionInicial: 300,
       });
